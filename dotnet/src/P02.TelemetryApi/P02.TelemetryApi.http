@@ -1,6 +1,28 @@
 @P02.TelemetryApi_HostAddress = http://localhost:5215
 
-GET {{P02.TelemetryApi_HostAddress}}/weatherforecast/
+POST {{P02.TelemetryApi_HostAddress}}/api/runs
+Content-Type: application/json
+
+{
+  "runId": "RUN-001",
+  "deviceId": "jetson-nano-01"
+}
+
+###
+
+POST {{P02.TelemetryApi_HostAddress}}/api/results
+Content-Type: application/json
+
+{
+  "runId": "RUN-001",
+  "sampleCode": "SMP-0001",
+  "passed": true,
+  "confidence": 0.98
+}
+
+###
+
+GET {{P02.TelemetryApi_HostAddress}}/api/analytics/yield/RUN-001
 Accept: application/json
 
 ###

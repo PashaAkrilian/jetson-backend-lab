@@ -1,5 +1,12 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/P01.InstrumentQueue/Core/P01.Core.csproj" />
+    <Project Path="src/P01.InstrumentQueue/Modules/P01.Modules.csproj" />
+    <Project Path="src/P01.InstrumentQueue/Runner/P01.Runner.csproj" />
     <Project Path="src/P02.TelemetryApi/P02.TelemetryApi.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/P01.InstrumentQueue.Tests/P01.Tests.csproj" />
+    <Project Path="tests/P02.TelemetryApi.Tests/P02.TelemetryApi.Tests.csproj" />
   </Folder>
 </Solution>
