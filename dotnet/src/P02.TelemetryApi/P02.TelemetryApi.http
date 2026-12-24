@@ -1,0 +1,6 @@
+@P02.TelemetryApi_HostAddress = http://localhost:5215
+
+GET {{P02.TelemetryApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
