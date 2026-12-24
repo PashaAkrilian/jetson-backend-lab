@@ -1,0 +1,20 @@
+# .NET
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+*.dbmdl
+.vs/
+
+# Python / Jetson
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+*.jsonl
+*.db-journal
+
+# Neovim swap/undo
+*.swp
+*~
