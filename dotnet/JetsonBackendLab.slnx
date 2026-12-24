@@ -1,2 +1,5 @@
 <Solution>
+  <Folder Name="/src/">
+    <Project Path="src/P02.TelemetryApi/P02.TelemetryApi.csproj" />
+  </Folder>
 </Solution>
