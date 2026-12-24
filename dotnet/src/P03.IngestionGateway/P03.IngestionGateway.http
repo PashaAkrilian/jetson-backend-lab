@@ -1,0 +1,6 @@
+@P03.IngestionGateway_HostAddress = http://localhost:5293
+
+GET {{P03.IngestionGateway_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
