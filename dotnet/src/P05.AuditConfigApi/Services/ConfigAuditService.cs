@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using P05.AuditConfigApi.Data;
 using P05.AuditConfigApi.Models;
 
@@ -22,7 +23,11 @@ public sealed class ConfigAuditService(AuditDbContext db)
         if (string.IsNullOrWhiteSpace(req.Actor) || string.IsNullOrWhiteSpace(req.Reason))
             return (false, "actor and reason are required for audit trail.", null);
 
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        IDbContextTransaction? tx = db.Database.IsRelational()
+            ? await db.Database.BeginTransactionAsync(ct)
+            : null;
+
+        await using var _ = tx;
 
         var existing = await db.RunConfigs.FirstOrDefaultAsync(x => x.ConfigKey == configKey, ct);
         string? oldJson = existing is null
@@ -88,7 +93,8 @@ public sealed class ConfigAuditService(AuditDbContext db)
         });
 
         await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
+        if (tx is not null)
+            await tx.CommitAsync(ct);
 
         return (true, null, ToSnapshot(existing));
     }
