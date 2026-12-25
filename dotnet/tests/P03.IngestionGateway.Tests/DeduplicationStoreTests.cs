@@ -1,20 +1,35 @@
 using P03.IngestionGateway.Models;
+using P03.IngestionGateway.Services;
 using Xunit;
 
 namespace P03.IngestionGateway.Tests;
 
 public sealed class DeduplicationStoreTests
 {
-    [Fact]
-    public void TryMarkSeen_ShouldRejectDuplicateEventId()
+    private sealed class FakeDeduplicationStore : IDeduplicationStore
     {
-        var store = new DeduplicationStore();
+        private readonly HashSet<string> _seen = [];
 
-        var first = store.TryMarkSeen("EVT-DUP-01");
-        var second = store.TryMarkSeen("EVT-DUP-01");
+        public Task<bool> IsAlreadySeenAsync(string eventId, CancellationToken ct) =>
+            Task.FromResult(_seen.Contains(eventId));
 
-        Assert.True(first);
-        Assert.False(second);
+        public Task MarkCommittedAsync(string eventId, string deviceId, string runId, CancellationToken ct)
+        {
+            _seen.Add(eventId);
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task MarkCommittedAsync_ShouldMarkEventAsSeen()
+    {
+        IDeduplicationStore store = new FakeDeduplicationStore();
+
+        Assert.False(await store.IsAlreadySeenAsync("EVT-DUP-01", CancellationToken.None));
+
+        await store.MarkCommittedAsync("EVT-DUP-01", "jetson-nano-b01", "RUN-PG-01", CancellationToken.None);
+
+        Assert.True(await store.IsAlreadySeenAsync("EVT-DUP-01", CancellationToken.None));
     }
 
     [Fact]

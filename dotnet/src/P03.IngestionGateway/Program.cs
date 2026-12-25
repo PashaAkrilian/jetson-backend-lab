@@ -1,6 +1,5 @@
-using System.Collections.Concurrent;
-using Microsoft.Extensions.Http.Resilience;
 using P03.IngestionGateway.Models;
+using P03.IngestionGateway.Services;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,8 +10,11 @@ Log.Logger = new LoggerConfiguration()
 builder.Host.UseSerilog();
 
 var telemetryBaseUrl = builder.Configuration["TelemetryApi:BaseUrl"] ?? "http://127.0.0.1:5080";
+var dbConn = builder.Configuration.GetConnectionString("TelemetryDb")
+    ?? throw new InvalidOperationException("ConnectionStrings:TelemetryDb is missing.");
 
-builder.Services.AddSingleton<DeduplicationStore>();
+builder.Services.AddSingleton<IDeduplicationStore>(_ => new PostgresDeduplicationStore(dbConn));
+
 builder.Services.AddHttpClient("TelemetryApi", client =>
 {
     client.BaseAddress = new Uri(telemetryBaseUrl);
@@ -41,7 +43,8 @@ app.MapPost("/api/edge/heartbeat", (EdgeHeartbeatRequest req, ILogger<Program> l
 app.MapPost("/api/edge/batch", async (
     EdgeBatchRequest batch,
     IHttpClientFactory httpFactory,
-    DeduplicationStore dedup,
+    IDeduplicationStore dedup,
+    ILogger<Program> logger,
     CancellationToken ct) =>
 {
     var client = httpFactory.CreateClient("TelemetryApi");
@@ -51,7 +54,7 @@ app.MapPost("/api/edge/batch", async (
 
     foreach (var evt in batch.Events)
     {
-        if (!dedup.TryMarkSeen(evt.EventId))
+        if (await dedup.IsAlreadySeenAsync(evt.EventId, ct))
         {
             deduplicated++;
             continue;
@@ -66,11 +69,24 @@ app.MapPost("/api/edge/batch", async (
             defectCode = evt.DefectCode
         };
 
-        var resp = await client.PostAsJsonAsync("/api/results", payload, ct);
-        if (resp.IsSuccessStatusCode)
-            accepted++;
-        else
+        try
+        {
+            var resp = await client.PostAsJsonAsync("/api/results", payload, ct);
+            if (resp.IsSuccessStatusCode)
+            {
+                await dedup.MarkCommittedAsync(evt.EventId, batch.DeviceId, evt.RunId, ct);
+                accepted++;
+            }
+            else
+            {
+                failed++;
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            logger.LogWarning(ex, "Failed forwarding {EventId} to TelemetryApi", evt.EventId);
             failed++;
+        }
     }
 
     return Results.Ok(new
@@ -84,10 +100,3 @@ app.MapPost("/api/edge/batch", async (
 });
 
 app.Run();
-
-public sealed class DeduplicationStore
-{
-    private readonly ConcurrentDictionary<string, byte> _seen = new();
-
-    public bool TryMarkSeen(string eventId) => _seen.TryAdd(eventId, 1);
-}
