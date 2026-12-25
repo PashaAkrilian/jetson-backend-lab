@@ -5,10 +5,12 @@
     <Project Path="src/P01.InstrumentQueue/Runner/P01.Runner.csproj" />
     <Project Path="src/P02.TelemetryApi/P02.TelemetryApi.csproj" />
     <Project Path="src/P03.IngestionGateway/P03.IngestionGateway.csproj" />
+    <Project Path="src/P05.AuditConfigApi/P05.AuditConfigApi.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/P01.InstrumentQueue.Tests/P01.Tests.csproj" />
     <Project Path="tests/P02.TelemetryApi.Tests/P02.TelemetryApi.Tests.csproj" />
     <Project Path="tests/P03.IngestionGateway.Tests/P03.IngestionGateway.Tests.csproj" />
+    <Project Path="tests/P05.AuditConfigApi.Tests/P05.AuditConfigApi.Tests.csproj" />
   </Folder>
 </Solution>
