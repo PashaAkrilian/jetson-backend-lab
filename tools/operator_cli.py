@@ -31,13 +31,15 @@ def fetch_yield(run_id: str) -> dict | None:
 
 
 def queue_count() -> int:
-    if not QUEUE_FILE.exists():
-        return 0
-    return sum(
-        1
-        for ln in QUEUE_FILE.read_text(encoding="utf-8").splitlines()
-        if ln.strip()
-    )
+    total = 0
+    for path in (Path(f"{QUEUE_FILE}.1"), QUEUE_FILE):
+        if path.exists():
+            total += sum(
+                1
+                for ln in path.read_text(encoding="utf-8").splitlines()
+                if ln.strip()
+            )
+    return total
 
 
 def main() -> None:

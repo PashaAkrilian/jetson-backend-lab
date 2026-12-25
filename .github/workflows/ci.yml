@@ -1,0 +1,42 @@
+name: CI (Linux Backend + Windows WPF P04)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  linux-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build P02 & P03
+        run: |
+          dotnet build dotnet/src/P02.TelemetryApi/P02.TelemetryApi.csproj
+          dotnet build dotnet/src/P03.IngestionGateway/P03.IngestionGateway.csproj
+      - name: Test P02 & P03
+        run: |
+          dotnet test dotnet/tests/P02.TelemetryApi.Tests/P02.TelemetryApi.Tests.csproj --logger "console;verbosity=normal"
+          dotnet test dotnet/tests/P03.IngestionGateway.Tests/P03.IngestionGateway.Tests.csproj --logger "console;verbosity=normal"
+      - name: Verify Python scripts
+        run: |
+          python3 -m py_compile jetson/edge_worker.py tools/operator_cli.py tools/spc_report.py
+
+  windows-wpf-p04:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build P04.OperatorDashboard (WPF net10.0-windows)
+        run: dotnet build dotnet/src/P04.OperatorDashboard/P04.OperatorDashboard.csproj
+      - name: Run P04 WPF STA & Contract Tests on Windows
+        run: dotnet test dotnet/tests/P04.OperatorDashboard.Tests/P04.OperatorDashboard.Tests.csproj --logger "console;verbosity=normal"
+      - name: Run P02 & P03 Tests on Windows
+        run: |
+          dotnet test dotnet/tests/P02.TelemetryApi.Tests/P02.TelemetryApi.Tests.csproj --logger "console;verbosity=normal"
+          dotnet test dotnet/tests/P03.IngestionGateway.Tests/P03.IngestionGateway.Tests.csproj --logger "console;verbosity=normal"

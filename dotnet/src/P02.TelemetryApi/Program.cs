@@ -18,18 +18,30 @@ builder.Services.AddDbContext<TelemetryDbContext>(options =>
 
 var app = builder.Build();
 
+app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "P02.TelemetryApi" }));
+
 app.MapPost("/api/runs", async (CreateRunRequest req, TelemetryDbContext db, CancellationToken ct) =>
 {
-    if (await db.TestRuns.AnyAsync(r => r.RunId == req.RunId, ct))
-        return Results.Conflict(new { message = $"Run '{req.RunId}' already exists." });
+    if (string.IsNullOrWhiteSpace(req.RunId))
+        return Results.BadRequest(new { message = "runId is required." });
 
-    db.TestRuns.Add(new TestRunEntity
+    var runId = req.RunId.Trim();
+    var existing = await db.TestRuns.AsNoTracking().FirstOrDefaultAsync(r => r.RunId == runId, ct);
+    if (existing is not null)
+        return Results.Ok(new RunResponse(existing.RunId, existing.DeviceId, existing.Status));
+
+    var instrumentId = req.EffectiveInstrumentId;
+    if (instrumentId is null)
+        return Results.BadRequest(new { message = "instrumentId is required." });
+
+    var entity = new TestRunEntity
     {
-        RunId = req.RunId,
-        DeviceId = req.DeviceId,
+        RunId = runId,
+        DeviceId = instrumentId,
         Status = "Active",
         CreatedAt = DateTimeOffset.UtcNow
-    });
+    };
+    db.TestRuns.Add(entity);
 
     try
     {
@@ -37,12 +49,13 @@ app.MapPost("/api/runs", async (CreateRunRequest req, TelemetryDbContext db, Can
     }
     catch (DbUpdateException)
     {
-        if (await db.TestRuns.AsNoTracking().AnyAsync(r => r.RunId == req.RunId, ct))
-            return Results.Conflict(new { message = $"Run '{req.RunId}' already exists." });
+        var raced = await db.TestRuns.AsNoTracking().FirstOrDefaultAsync(r => r.RunId == runId, ct);
+        if (raced is not null)
+            return Results.Ok(new RunResponse(raced.RunId, raced.DeviceId, raced.Status));
         throw;
     }
 
-    return Results.Created($"/api/runs/{req.RunId}", req);
+    return Results.Created($"/api/runs/{entity.RunId}", new RunResponse(entity.RunId, entity.DeviceId, entity.Status));
 });
 
 app.MapPost("/api/results", async (InspectionResultRequest req, TelemetryDbContext db, CancellationToken ct) =>

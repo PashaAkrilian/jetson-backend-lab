@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -7,16 +8,31 @@ namespace P04.OperatorDashboard;
 
 public partial class MainWindow : Window
 {
-    private static readonly HttpClient Http = new()
+    private static readonly HttpClient DefaultHttp = new()
     {
         Timeout = TimeSpan.FromSeconds(4)
     };
 
-    private const string P02BaseUrl = "http://127.0.0.1:5080";
-    private const string P03BaseUrl = "http://127.0.0.1:5081";
+    private readonly HttpClient _http;
+    private readonly string _p02BaseUrl;
+    private readonly string _p03BaseUrl;
 
     public MainWindow()
+        : this(
+            DefaultHttp,
+            Environment.GetEnvironmentVariable("TELEMETRY_API_URL") ?? "http://127.0.0.1:5080",
+            Environment.GetEnvironmentVariable("INGESTION_GATEWAY_URL") ?? "http://127.0.0.1:5081")
     {
+    }
+
+    internal MainWindow(
+        HttpClient http,
+        string p02BaseUrl = "http://127.0.0.1:5080",
+        string p03BaseUrl = "http://127.0.0.1:5081")
+    {
+        _http = http;
+        _p02BaseUrl = p02BaseUrl.TrimEnd('/');
+        _p03BaseUrl = p03BaseUrl.TrimEnd('/');
         InitializeComponent();
         Loaded += async (_, _) => await RefreshAllAsync();
     }
@@ -27,13 +43,16 @@ public partial class MainWindow : Window
     private async void RefreshButton_Click(object sender, RoutedEventArgs e) =>
         await RefreshAllAsync();
 
-    private async void StartRunButton_Click(object sender, RoutedEventArgs e)
+    private async void StartRunButton_Click(object sender, RoutedEventArgs e) =>
+        await StartRunAsync();
+
+    internal async Task StartRunAsync()
     {
         var runId = SelectedRunId;
         try
         {
             var payload = new { runId, instrumentId = "jetson-nano-b01" };
-            var resp = await Http.PostAsJsonAsync($"{P02BaseUrl}/api/runs", payload);
+            var resp = await _http.PostAsJsonAsync($"{_p02BaseUrl}/api/runs", payload);
             AppendLog($"POST /api/runs ({runId}) -> {(int)resp.StatusCode} {resp.ReasonPhrase}");
             await RefreshAllAsync();
         }
@@ -43,7 +62,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task RefreshAllAsync()
+    internal async Task RefreshAllAsync()
     {
         await CheckHealthAsync();
         await LoadYieldAsync(SelectedRunId);
@@ -51,20 +70,20 @@ public partial class MainWindow : Window
 
     private async Task CheckHealthAsync()
     {
-        P02StatusText.Text = await ProbeAsync($"{P02BaseUrl}/health")
+        P02StatusText.Text = await ProbeAsync($"{_p02BaseUrl}/health")
             ? "P02 (5080): UP"
             : "P02 (5080): DOWN";
 
-        P03StatusText.Text = await ProbeAsync($"{P03BaseUrl}/health")
+        P03StatusText.Text = await ProbeAsync($"{_p03BaseUrl}/health")
             ? "P03 (5081): UP"
             : "P03 (5081): DOWN";
     }
 
-    private static async Task<bool> ProbeAsync(string url)
+    private async Task<bool> ProbeAsync(string url)
     {
         try
         {
-            using var resp = await Http.GetAsync(url);
+            using var resp = await _http.GetAsync(url);
             return resp.IsSuccessStatusCode;
         }
         catch
@@ -77,7 +96,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            using var resp = await Http.GetAsync($"{P02BaseUrl}/api/analytics/yield/{runId}");
+            using var resp = await _http.GetAsync($"{_p02BaseUrl}/api/analytics/yield/{runId}");
             if (!resp.IsSuccessStatusCode)
             {
                 AppendLog($"GET yield ({runId}) -> {(int)resp.StatusCode}");
@@ -92,13 +111,14 @@ public partial class MainWindow : Window
             var passed = root.TryGetProperty("passed", out var p) ? p.GetInt32() : 0;
             var failed = root.TryGetProperty("failed", out var f) ? f.GetInt32() : 0;
             var yield = root.TryGetProperty("yieldPercent", out var y) ? y.GetDouble() : 0.0;
+            var yieldFormatted = yield.ToString("F2", CultureInfo.InvariantCulture);
 
-            TotalText.Text = total.ToString();
-            PassedText.Text = passed.ToString();
-            FailedText.Text = failed.ToString();
-            YieldText.Text = $"{yield:F2}%";
+            TotalText.Text = total.ToString(CultureInfo.InvariantCulture);
+            PassedText.Text = passed.ToString(CultureInfo.InvariantCulture);
+            FailedText.Text = failed.ToString(CultureInfo.InvariantCulture);
+            YieldText.Text = $"{yieldFormatted}%";
 
-            AppendLog($"Yield {runId}: total={total} pass={passed} fail={failed} yield={yield:F2}%");
+            AppendLog($"Yield {runId}: total={total} pass={passed} fail={failed} yield={yieldFormatted}%");
         }
         catch (Exception ex)
         {

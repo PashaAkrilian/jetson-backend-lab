@@ -1,11 +1,11 @@
-@P02.TelemetryApi_HostAddress = http://localhost:5215
+@P02.TelemetryApi_HostAddress = http://127.0.0.1:5080
 
 POST {{P02.TelemetryApi_HostAddress}}/api/runs
 Content-Type: application/json
 
 {
   "runId": "RUN-001",
-  "deviceId": "jetson-nano-01"
+  "instrumentId": "jetson-nano-b01"
 }
 
 ###

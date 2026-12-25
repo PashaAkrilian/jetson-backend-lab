@@ -18,4 +18,4 @@ venv/
 # Neovim swap/undo
 *.swp
 *~
-jetson/offline_queue.jsonl
+jetson/offline_queue.jsonl*

@@ -48,14 +48,29 @@ public class TelemetryEndpointsTests
 
         using var client = factory.CreateClient();
 
-        // 1. POST /api/runs -> 201 Created, duplicate -> 409 Conflict
-        var runReq = new CreateRunRequest("RUN-001", "jetson-nano-01");
+        // 0. GET /health -> 200 OK
+        var healthRes = await client.GetAsync("/health");
+        Assert.Equal(HttpStatusCode.OK, healthRes.StatusCode);
+
+        // 1. POST /api/runs -> 201 Created, duplicate -> 200 OK (idempotent)
+        var runReq = new { runId = "RUN-001", instrumentId = "jetson-nano-01" };
         var createRes = await client.PostAsJsonAsync("/api/runs", runReq);
         Assert.Equal(HttpStatusCode.Created, createRes.StatusCode);
         Assert.Equal("/api/runs/RUN-001", createRes.Headers.Location?.ToString());
 
+        var createdBody = await createRes.Content.ReadFromJsonAsync<RunResponse>();
+        Assert.NotNull(createdBody);
+        Assert.Equal("RUN-001", createdBody.RunId);
+        Assert.Equal("jetson-nano-01", createdBody.InstrumentId);
+        Assert.Equal("Active", createdBody.Status);
+
         var duplicateRes = await client.PostAsJsonAsync("/api/runs", runReq);
-        Assert.Equal(HttpStatusCode.Conflict, duplicateRes.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, duplicateRes.StatusCode);
+
+        var duplicateBody = await duplicateRes.Content.ReadFromJsonAsync<RunResponse>();
+        Assert.NotNull(duplicateBody);
+        Assert.Equal("RUN-001", duplicateBody.RunId);
+        Assert.Equal("jetson-nano-01", duplicateBody.InstrumentId);
 
         // 2. POST /api/results -> 404 for unknown run, 202 Accepted for existing run
         var missingRunRes = await client.PostAsJsonAsync(
