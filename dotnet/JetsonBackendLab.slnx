@@ -9,5 +9,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/P01.InstrumentQueue.Tests/P01.Tests.csproj" />
     <Project Path="tests/P02.TelemetryApi.Tests/P02.TelemetryApi.Tests.csproj" />
+    <Project Path="tests/P03.IngestionGateway.Tests/P03.IngestionGateway.Tests.csproj" />
   </Folder>
 </Solution>
