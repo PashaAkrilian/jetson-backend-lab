@@ -12,7 +12,6 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Header & Controls -->
         <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,12">
             <TextBlock Text="Run ID:" VerticalAlignment="Center" Margin="0,0,8,0" FontWeight="SemiBold"/>
             <ComboBox x:Name="RunIdCombo" Width="160" IsEditable="True" Text="RUN-PG-01" Margin="0,0,8,0">
@@ -23,7 +22,6 @@
             <Button x:Name="StartRunButton" Content="Start Run" Padding="12,6" Click="StartRunButton_Click"/>
         </DockPanel>
 
-        <!-- Service Status Indicators -->
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,14">
             <Border BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,10,0">
                 <TextBlock x:Name="P02StatusText" Text="P02 (5080): UNKNOWN" FontWeight="SemiBold"/>
@@ -33,7 +31,6 @@
             </Border>
         </StackPanel>
 
-        <!-- Metric Cards -->
         <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,14">
             <Border BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,8,0">
                 <StackPanel>
@@ -61,7 +58,6 @@
             </Border>
         </UniformGrid>
 
-        <!-- Log Output -->
         <Border Grid.Row="3" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6" Padding="8">
             <TextBox x:Name="LogBox" IsReadOnly="True" VerticalScrollBarVisibility="Auto"
                      TextWrapping="Wrap" FontFamily="Consolas" BorderThickness="0"/>
