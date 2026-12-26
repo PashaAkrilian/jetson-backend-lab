@@ -18,7 +18,7 @@ QUEUE_FILE = Path(os.getenv("QUEUE_FILE", "jetson/offline_queue.jsonl"))
 def parse_roi(raw: str) -> tuple[int, int, int, int]:
     parts = [int(p.strip()) for p in raw.split(",")]
     if len(parts) != 4 or parts[2] <= 0 or parts[3] <= 0 or parts[0] < 0 or parts[1] < 0:
-        raise ValueError(f"Invalid ROI '{raw}'. Expected 'x,y,w,h' with non-negative x,y and positive w,h.")
+        raise ValueError(f"Invalid ROI '{raw}'. Expected 'x,y,w,h'.")
     return (parts[0], parts[1], parts[2], parts[3])
 
 
@@ -47,7 +47,6 @@ def detect_vial_presence_frame(
         _, thresh = cv2.threshold(blur, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
 
     contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-
     roi_area = float(max(1, w * h))
     max_area = max((cv2.contourArea(c) for c in contours), default=0.0)
     area_ratio = max_area / roi_area
@@ -65,18 +64,6 @@ def detect_vial_presence_frame(
     }
 
 
-def detect_vial_presence(
-    image_path: Path,
-    roi_box: tuple[int, int, int, int] = (220, 90, 200, 320),
-    min_area_ratio: float = 0.08,
-    threshold_value: int = 0,
-) -> dict:
-    img = cv2.imread(str(image_path))
-    if img is None:
-        raise FileNotFoundError(f"Cannot read image: {image_path}")
-    return detect_vial_presence_frame(img, image_path.name, roi_box, min_area_ratio, threshold_value)
-
-
 def enqueue_offline(event: dict, queue_file: Path = QUEUE_FILE) -> None:
     queue_file.parent.mkdir(parents=True, exist_ok=True)
     with queue_file.open("a", encoding="utf-8") as fh:
@@ -86,12 +73,7 @@ def enqueue_offline(event: dict, queue_file: Path = QUEUE_FILE) -> None:
 def send_event(event: dict, device_id: str, gateway_url: str = GATEWAY_URL) -> bool:
     url = f"{gateway_url.rstrip('/')}/api/edge/batch"
     body = json.dumps({"deviceId": device_id, "events": [event]}).encode("utf-8")
-    req = request.Request(
-        url,
-        data=body,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
+    req = request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
     try:
         with request.urlopen(req, timeout=4.0) as resp:
             return 200 <= resp.status < 300
@@ -116,7 +98,7 @@ def iter_frames_from_video_or_camera(source: str | int, sample_every: int, tmp_d
             emitted += 1
             tmp_path = tmp_dir / f"frame_{emitted:04d}.jpg"
             cv2.imwrite(str(tmp_path), frame)
-            yield tmp_path, frame
+            yield tmp_path.name, frame
             tmp_path.unlink(missing_ok=True)
     finally:
         cap.release()
@@ -125,12 +107,12 @@ def iter_frames_from_video_or_camera(source: str | int, sample_every: int, tmp_d
 def main() -> int:
     parser = argparse.ArgumentParser(description="P06 Object & Vial Presence Detector")
     parser.add_argument("--input-dir", default="jetson/samples/p06")
-    parser.add_argument("--video", default="", help="Optional video file path for replay")
-    parser.add_argument("--camera", type=int, default=-1, help="Optional camera index (e.g. 0)")
+    parser.add_argument("--video", default="")
+    parser.add_argument("--camera", type=int, default=-1)
     parser.add_argument("--sample-every", type=int, default=5)
-    parser.add_argument("--roi", default="220,90,200,320", help="x,y,w,h")
+    parser.add_argument("--roi", default="220,90,200,320")
     parser.add_argument("--min-area-ratio", type=float, default=0.08)
-    parser.add_argument("--threshold", type=int, default=0, help="0=Otsu, >0=fixed inverse threshold")
+    parser.add_argument("--threshold", type=int, default=0)
     parser.add_argument("--run-id", default=os.getenv("RUN_ID", "RUN-PG-01"))
     parser.add_argument("--device-id", default="jetson-nano-b01")
     parser.add_argument("--dry-run", action="store_true")
@@ -157,14 +139,11 @@ def main() -> int:
             if not input_dir.exists():
                 print(f"[ERROR] Input directory not found: {input_dir}")
                 return 2
-            files = sorted(
-                p for p in input_dir.iterdir()
-                if p.suffix.lower() in {".png", ".jpg", ".jpeg"}
-            )
-            for p in files:
-                img = cv2.imread(str(p))
-                if img is not None:
-                    items.append((p.name, img))
+            for p in sorted(input_dir.iterdir()):
+                if p.suffix.lower() in {".png", ".jpg", ".jpeg"}:
+                    img = cv2.imread(str(p))
+                    if img is not None:
+                        items.append((p.name, img))
 
         if not items:
             print("[WARN] No frames to process.")
