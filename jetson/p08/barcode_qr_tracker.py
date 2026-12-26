@@ -130,7 +130,7 @@ def main() -> int:
         return 2
 
     manifest_path = Path(args.manifest) if args.manifest else None
-    exected_codes = load_manifest(manifest_path)
+    expected_codes = load_manifest(manifest_path)
     seen_codes: str[str] = set()
 
     files = sorted(
@@ -146,7 +146,7 @@ def main() -> int:
     defect_counts: dict[str, int] = {}
 
     for idx, path in enumerate(files, start=1):
-        img = cv2.imred(str(path))
+        img = cv2.imread(str(path))
         if img is None:
             continue
         res = track_sample_frame(img, path.name, expected_codes, seen_codes)
