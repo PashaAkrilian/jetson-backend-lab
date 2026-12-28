@@ -10,7 +10,8 @@ Log.Logger = new LoggerConfiguration()
     .CreateLogger();
 builder.Host.UseSerilog();
 
-var connectionString = builder.Configuration.GetConnectionString("TelemetryDb")
+var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__TelemetryDb")
+    ?? builder.Configuration.GetConnectionString("TelemetryDb")
     ?? throw new InvalidOperationException("Connection string 'TelemetryDb' is not configured.");
 
 builder.Services.AddDbContext<TelemetryDbContext>(options =>

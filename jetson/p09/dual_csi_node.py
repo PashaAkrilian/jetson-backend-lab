@@ -107,7 +107,7 @@ def send_batch(gateway_url: str, device_id: str, events: list[dict], timeout: fl
 def collect_frames(folder: Path) -> dict[str, Path]:
     if not folder.exists():
         return {}
-    exts = {".png", ".jpg", ".jpef"}
+    exts = {".png", ".jpg", ".jpeg"}
     return {
         p.name: p
         for p in sorted(folder.iterdir())
@@ -146,7 +146,7 @@ def main() -> int:
         if paired["passed"]:
             passed_cnt += 1
         else:
-            failed += 1
+            failed_cnt += 1
 
         event = {
             "eventId": f"EVT-09-{uuid.uuid4().hex[:8]}",
@@ -155,7 +155,7 @@ def main() -> int:
             "passed": paired["passed"],
             "confidence": paired["confidence"],
             "defectCode": paired["defectCode"],
-            "captureAtItc": new_iso,
+            "capturedAtUtc": new_iso,
         }
         events.append(event)
 
@@ -165,7 +165,7 @@ def main() -> int:
     if not args.dry_run:
         if not send_batch(args.gateway_url, args.device_id, events):
             for evt in events:
-                enqueu_offline(evt)
+                enqueue_offline(evt)
             print(f"[OFFLINE] Queued {len(events)} dual-CSI events.")
 
     print (

@@ -72,7 +72,7 @@ def estimate_liquid_level_frame(
 
 
 def enqueue_offline(event: dict, queue_file: Path = QUEUE_FILE) -> None:
-    queue_file.parent.mkdir(parents=True, exost_ok=True)
+    queue_file.parent.mkdir(parents=True, exist_ok=True)
     with queue_file.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(event, separators=(",", ":")) + "\n")
 
@@ -84,11 +84,11 @@ def send_event(event: dict, device_id: str, gateway_url: str = GATEWAY_URL) -> b
     try:
         with request.urlopen(req, timeout=4.0) as resp:
             return 200 <= resp.status < 300
-    except (errorURLError, TimeoutError, OSError):
+    except (error.URLError, TimeoutError, OSError):
         return False
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="P07 Liquid Level & Maniscus Estimator")
+    parser = argparse.ArgumentParser(description="P07 Liquid Level & Meniscus Estimator")
     parser.add_argument("--input-dir", default="jetson/samples/p07")
     parser.add_argument("--roi", default="250,110,140,280")
     parser.add_argument("--min-fill", type=float, default=0.35)

@@ -71,8 +71,8 @@ def post_batch_with_retry(
     timeout: float = 4.0,
 ) -> bool:
     url = f"{gateway_url.rstrip('/')}/api/edge/batch"
-    body = json.dumps({"deviceId": deviceId, "events": events}).encode("utf-8")
-    for attempt in renge(max_retries):
+    body = json.dumps({"deviceId": device_id, "events": events}).encode("utf-8")
+    for attempt in range(max_retries):
         req = request.Request(
             url, 
             data=body,
@@ -152,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
         dry_run=args.dry_run,
     )
     print(
-        f"SUMMARY loaded={summary['loaded']} synced{summary['synced']} "
+        f"SUMMARY loaded={summary['loaded']} synced={summary['synced']} "
         f"failed={summary['failed']} corrupt={summary['corrupt']}"
     )
     return 0

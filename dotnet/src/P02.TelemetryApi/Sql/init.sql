@@ -17,3 +17,10 @@ CREATE TABLE IF NOT EXISTS inspection_results (
 
 CREATE INDEX IF NOT EXISTS ix_results_run_id ON inspection_results(run_id);
 CREATE INDEX IF NOT EXISTS ix_results_created_at ON inspection_results(created_at);
+
+CREATE TABLE IF NOT EXISTS ingested_events (
+	event_id VARCHAR(128) PRIMARY KEY,
+	device_id VARCHAR(64) NOT NULL,
+	run_id VARCHAR(64) NOT NULL,
+	ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

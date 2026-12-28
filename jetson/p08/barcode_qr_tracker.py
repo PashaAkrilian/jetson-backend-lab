@@ -25,7 +25,7 @@ def load_manifest(manifest_path: Path | None) -> set[str]:
     return {str(c).strip() for c in codes if str(c).strip()}
 
 
-def decode_qr_codes(img: np.ndarry) -> list[str]:
+def decode_qr_codes(img: np.ndarray) -> list[str]:
     if img is None or img.size == 0:
         raise ValueError("Invalid frame for QR decoding.")
     detector = cv2.QRCodeDetector()
@@ -37,13 +37,13 @@ def decode_qr_codes(img: np.ndarry) -> list[str]:
             for val in decoded_info:
                 cleaned = val.strip()
                 if cleaned:
-                    decode_list.append(cleaned)
+                    decoded_list.append(cleaned)
         if decoded_list:
             return decoded_list
 
     text, _, _ = detector.detectAndDecode(img)
     if text and text.strip():
-        decode_list.append(text.strip())
+        decoded_list.append(text.strip())
     return decoded_list
 
 
@@ -131,7 +131,7 @@ def main() -> int:
 
     manifest_path = Path(args.manifest) if args.manifest else None
     expected_codes = load_manifest(manifest_path)
-    seen_codes: str[str] = set()
+    seen_codes: set[str] = set()
 
     files = sorted(
         p for p in input_dir.iterdir()

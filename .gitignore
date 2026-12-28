@@ -21,3 +21,5 @@ venv/
 jetson/offline_queue.jsonl*
 jetson/offline_queue.jsonl
 jetson/samples/
+jetson/.cache/
+*.cache.json

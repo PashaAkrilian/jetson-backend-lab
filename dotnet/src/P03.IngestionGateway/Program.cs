@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using P03.IngestionGateway.Models;
 using P03.IngestionGateway.Services;
 using Serilog;
@@ -10,8 +11,11 @@ Log.Logger = new LoggerConfiguration()
 builder.Host.UseSerilog();
 
 var telemetryBaseUrl = builder.Configuration["TelemetryApi:BaseUrl"] ?? "http://127.0.0.1:5080";
-var dbConn = builder.Configuration.GetConnectionString("TelemetryDb")
+var dbConn = Environment.GetEnvironmentVariable("ConnectionStrings__TelemetryDb")
+    ?? builder.Configuration.GetConnectionString("TelemetryDb")
     ?? throw new InvalidOperationException("ConnectionStrings:TelemetryDb is missing.");
+
+var latestHeartbeats = new ConcurrentDictionary<string, EdgeHeartbeatRequest>(StringComparer.OrdinalIgnoreCase);
 
 builder.Services.AddSingleton<IDeduplicationStore>(_ => new PostgresDeduplicationStore(dbConn));
 
@@ -33,12 +37,15 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "P03.Inges
 
 app.MapPost("/api/edge/heartbeat", (EdgeHeartbeatRequest req, ILogger<Program> logger) =>
 {
+    latestHeartbeats[req.DeviceId] = req;
     logger.LogInformation(
-        "Heartbeat {DeviceId} | Temp={Temp}C | FreeRAM={Ram}MB | Queue={Queue}",
-        req.DeviceId, req.CpuTempC, req.FreeRamMb, req.PendingQueueCount);
+        "Heartbeat {DeviceId} | Temp={Temp}C | FreeRAM={Ram}MB | Queue={Queue} | Status={Status}",
+        req.DeviceId, req.CpuTempC, req.FreeRamMb, req.PendingQueueCount, req.ThrottleStatus ?? "UNKNOWN");
 
     return Results.Accepted();
 });
+
+app.MapGet("/api/edge/heartbeats", () => Results.Ok(latestHeartbeats.Values.OrderBy(h => h.DeviceId)));
 
 app.MapPost("/api/edge/batch", async (
     EdgeBatchRequest batch,

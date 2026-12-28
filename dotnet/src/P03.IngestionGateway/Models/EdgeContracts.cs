@@ -5,7 +5,9 @@ public sealed record EdgeHeartbeatRequest(
 	double CpuTempC,
 	double FreeRamMb,
 	int PendingQueueCount,
-	DateTimeOffset TimestampUtc);
+	DateTimeOffset TimestampUtc,
+	string? ThrottleStatus = null,
+	double? GpuTempC = null);
 
 public sealed record EdgeInspectionEvent(
 	string EventId,
